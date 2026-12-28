@@ -1,43 +1,46 @@
 # LyricLens Android starter
 
-This folder is the beginning of the native Android companion app for Ray-Ban Meta Display glasses.
+This folder contains the native Android companion app scaffold for Ray-Ban Meta Display glasses.
 
-## Open the project
+## Current implementation
 
-1. Install Android Studio and JDK 17 or newer.
-2. Open this `android/` folder in Android Studio.
-3. Allow Gradle to sync. The project uses Google's Maven repository, Maven Central, Meta Wearables DAT 1.2.0, Kotlin, and Jetpack Compose.
-4. Register a project in the [Meta Wearables Developer Center](https://developers.meta.com/wearables/), enable Developer Mode in the Meta AI app, and obtain the app ID and client token.
-5. Put these values in `android/local.properties` (never commit this file):
+- Search LRCLIB by song title and optional artist.
+- Show matching records and indicate which ones have timestamped (LRC) lyrics.
+- Select a synced record and preview the current and next lyric lines against its timestamps.
+- Start, pause, restart, and lock/unlock the selected song.
+- Uses LRCLIB's public API without an API key. Requests identify the app with a User-Agent and are made only after the user searches.
+- No microphone permission is requested and no audio is captured or stored.
 
-```properties
-mwdat_application_id=YOUR_APPLICATION_ID
-mwdat_client_token=YOUR_CLIENT_TOKEN
-```
+## Try the lyrics feature
 
-## Current state
+1. Open the `android/` folder in Android Studio with JDK 17 or newer.
+2. Let Gradle sync.
+3. Run the app on an Android phone with internet access.
+4. Search a song title (add the artist to narrow results), choose a result marked as having synced lyrics, then tap **Start preview**.
 
-This is a compile-oriented starter screen, not a working recognizer yet. The Listen button is deliberately disabled. It does not request microphone permission, capture audio, identify songs, or display lyrics.
+The preview runs from the beginning of the song. It is a test of LRCLIB lookup and timestamped lyric rendering; it does not listen to music or know the current position of a song playing elsewhere.
 
-## Recognition plan and important limits
+## Glasses integration still to do
 
-- **AcoustID + Chromaprint** is the proposed no-monthly-fee recognition path. Chromaprint is a native C/C++ library, so Android needs an NDK/JNI integration before the API can be called.
-- AcoustID requires an application key. Its service is free for **non-commercial use only** and asks clients to stay under roughly 3 requests/second. Starting **January 1, 2027**, fingerprint lookups also require each user's own AcoustID user key. The app must let the user connect that key securely; it must never be embedded in source code.
-- LRCLIB can provide timed lyrics when a matching record exists; availability is not guaranteed.
-- Meta DAT provides the glasses connection and display APIs. Its current Android SDK documents synchronized PCM audio streaming as experimental and unavailable for production publishing. That is a potential blocker for a fully supported glasses-microphone capture path; we must verify the supported audio route before claiming this app works end-to-end.
-- The phone microphone can be considered only as an explicitly approved fallback. It must never start without the user's Listen tap.
+1. Complete Meta DAT registration and connection/session setup.
+2. Render the selected and current lyric lines through the DAT display APIs on Ray-Ban Meta Display.
+3. Implement the user-initiated audio identification path. AcoustID is not suitable for short ambient snippets; its FAQ says it does not identify short snippets. Do not build this feature around AcoustID.
+4. Verify the supported audio input route on the actual glasses. Meta's current FAQ describes microphone/audio capabilities, but the exact supported route and permissions must be validated against the current Android SDK and hardware.
+5. Connect recognized song metadata and playback position to the LRCLIB lookup/timeline, then test on the phone and glasses.
 
-## Privacy defaults
+## Privacy
 
-- DAT analytics opt-out is enabled in the manifest.
-- No camera permission, location permission, contacts permission, or microphone permission is declared in this starter.
-- No audio is captured or stored.
-- Do not enable continuous listening.
+- No camera, location, contacts, or microphone permission is declared.
+- No audio capture or recording.
+- No background listening.
+- DAT analytics opt-out remains enabled in the manifest.
 
-## Next implementation steps
+## Meta DAT setup
 
-1. Finish DAT registration, session creation, and display rendering using Meta's official Android samples.
-2. Verify a production-supported way to receive a short audio sample from the glasses microphone.
-3. Integrate Chromaprint through the Android NDK and AcoustID lookup, including app-key and user-key setup.
-4. Query LRCLIB and render time-synced lyric lines with lock/unlock and manual re-sync.
-5. Build and test on the actual phone and glasses before calling it functional.
+Register a project in the [Meta Wearables Developer Center](https://developers.meta.com/wearables/), enable Developer Mode in the Meta AI app, and configure the app ID and client token in `local.properties` as described in the Meta Android SDK documentation. Do not commit credentials.
+
+## References
+
+- [LRCLIB API docs](https://lrclib.net/docs)
+- [Meta Wearables DAT](https://developers.meta.com/wearables/device-access-toolkit/)
+- [Meta Android SDK](https://github.com/meta/meta-wearables-dat-android)
