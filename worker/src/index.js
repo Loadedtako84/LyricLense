@@ -54,7 +54,7 @@ export default {
       payload.append("data_type", dataType);
       payload.append("signature_version", signatureVersion);
 
-      const host = env.ACR_HOST.replace(/^https?:\\/\\//, "").replace(/\\/$/, "");
+      const host = new URL(env.ACR_HOST.includes("://") ? env.ACR_HOST : `https://${env.ACR_HOST}`).host;
       const upstream = await fetch(`https://${host}/v1/identify`, {
         method: "POST",
         body: payload,
