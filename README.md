@@ -1,51 +1,49 @@
 # LyricLens
 
-A free-first ambient music and synchronized-lyrics project for Meta Ray-Ban Display glasses.
+A free-first ambient music and synchronized-lyrics project for Ray-Ban Meta Display glasses, controlled from an Android phone.
 
-## Cost goal
+## Cost and service limits
 
-**No monthly recognition subscription and no paid per-song recognition API.** The previous ACRCloud/Cloudflare recognition backend is being removed. Do not add ACRCloud, AudD, or another metered recognition provider without explicit approval.
+- No monthly subscription or paid per-song recognition API is planned.
+- Proposed recognition: **Chromaprint + AcoustID**. AcoustID is free for non-commercial use only; commercial use requires a separate arrangement. Respect its rate limit (about 3 requests/second per user).
+- AcoustID requires an application key. From **January 1, 2027**, fingerprint lookups also require the individual user's AcoustID user key. Never embed a user's key in source code.
+- Timed lyrics: LRCLIB's public API, when a matching record exists. Coverage is incomplete and lyrics rights/service terms still apply.
+- Spotify Premium is not required and is not used as a lyrics-display license.
 
 ## Intended architecture
 
-1. **Glasses connection:** Meta Wearables Device Access Toolkit (DAT) in a companion Android or iOS app. DAT supports microphone/audio and display capabilities on compatible glasses; exact capabilities depend on device, app approval, and software version.
-2. **Ambient song recognition:** ShazamKit's Android or Apple SDK, using the Shazam catalog. ShazamKit can match a segment of background music and is designed to work in noisy ambient environments.
-3. **Timed lyrics:** LRCLIB's public API, which requires no API key and provides synchronized LRC lyrics when a matching record exists. It is community-contributed and not complete. Follow its client identification, throttling, and Retry-After rules. Lyrics may be copyrighted; the app must respect applicable rights and service terms.
-4. **Display:** Show the current and next timed lyric lines on the glasses. Keep the phone as the setup/control surface.
+1. **Glasses and display:** Meta Wearables Device Access Toolkit (DAT) Android SDK.
+2. **Audio input:** a short, user-initiated audio segment. A production-supported glasses-microphone route must be verified before promising end-to-end operation.
+3. **Recognition:** Chromaprint fingerprint generated locally through Android NDK/JNI, then looked up with AcoustID.
+4. **Lyrics:** LRCLIB synchronized lyrics when available.
+5. **Display:** current and next timed lyric lines on compatible glasses; phone remains the control surface.
 
-## Current status
+## Important technical limitation
 
-- index.html is a static preview. Its Listen button does not request microphone access or claim to identify a song.
-- Native Meta DAT + ShazamKit integration is **not implemented yet**.
-- LRCLIB lookup and timed lyric rendering are **not implemented yet**.
-- Spotify is not used to synchronize lyrics. Spotify's developer policy prohibits synchronizing Spotify content with visual media; Premium does not grant a general lyrics-display license.
-- No camera, location, contacts, background recording, or audio storage is part of the intended design.
+Meta's current Android DAT materials list synchronized PCM audio streaming through the camera stream as **experimental and unavailable for production publishing**. That may block a production-supported glasses-microphone capture route today. The Android starter therefore does not pretend to capture glasses audio or identify songs. A phone-microphone fallback must be explicitly approved and will only start after tapping Listen.
 
-## Privacy requirements
+## Repository status
 
-- Request microphone access only after an explicit Listen action.
-- Capture only the short audio stream needed for recognition, then stop it.
-- Prefer matching directly in ShazamKit rather than uploading or storing raw recordings.
-- Lock Lyrics pins the current matched track until the user unlocks or stops it.
-- Never enable continuous listening by default.
+- `index.html` is a static visual preview only.
+- `android/` contains the initial native Android/Meta DAT project scaffold.
+- The Listen button is deliberately disabled until the audio path, recognition, and lyrics flow are implemented and tested.
+- No microphone, camera, location, or contacts permissions are declared in the starter app.
+- DAT analytics opt-out is enabled in the Android manifest.
+- No raw audio is currently captured or stored.
+- No ACRCloud, AudD, or other metered recognition provider is used.
 
-## Development roadmap
+## Setup
 
-1. Build the native companion app for the user's phone platform.
-2. Integrate Meta DAT and verify microphone/audio stream and display APIs for the exact glasses model.
-3. Feed PCM mono audio to ShazamKit and return track metadata plus match timing.
-4. Query LRCLIB by exact title, artist, album, and duration; prefer syncedLyrics and handle missing matches and rate limits gracefully.
-5. Advance the lyric line using the match offset plus elapsed playback time; provide a manual re-sync action.
-6. Test in quiet and noisy public environments. Do not claim production readiness until the glasses mic and display paths are tested on-device.
+See [android/README.md](android/README.md) for Android Studio setup and the Meta Wearables Developer Center credentials needed for DAT.
 
 ## Official references
 
-- Meta Wearables DAT: https://developers.meta.com/wearables/device-access-toolkit/
-- Meta Wearables FAQ: https://developers.meta.com/wearables/faq/
-- ShazamKit Android SDK: https://developer.apple.com/shazamkit/android/
-- ShazamKit overview: https://developer.apple.com/shazamkit/
-- LRCLIB API docs: https://lrclib.net/docs
-- LRCLIB terms: https://lrclib.net/terms
+- [AcoustID web service and API-key rules](https://acoustid.org/webservice)
+- [Chromaprint](https://acoustid.org/chromaprint)
+- [Meta Wearables DAT](https://developers.meta.com/wearables/device-access-toolkit/)
+- [Meta Android SDK](https://github.com/meta/meta-wearables-dat-android)
+- [LRCLIB API docs](https://lrclib.net/docs)
+- [LRCLIB terms](https://lrclib.net/terms)
 
 ## Publish
 
