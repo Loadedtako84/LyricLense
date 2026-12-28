@@ -6,7 +6,7 @@
 <header><div class="brand">Lyric<span>Lens</span></div><div class="pill">FREE BUILD PREVIEW</div></header>
 <section><div class="eyebrow">Hear it. Find it. Sing it.</div><h1>Your song,<br>in the moment.</h1><p class="sub">Identify music playing around you, then follow along from the current lyric.</p></section>
 <div class="listen-wrap"><button class="listen" id="listen"><span class="mic">⌁</span><span id="listenText">Listen</span></button></div><div class="status" id="status" role="status" aria-live="polite">Preview only — song recognition is not connected yet.</div>
-<section class="card"><div class="track"><div class="art">♫</div><div><div class="track-name">Waiting for ShazamKit</div><div class="artist">Native recognition is not connected yet</div></div><div class="tag">PREVIEW</div></div>
+<section class="card"><div class="track"><div class="art">♫</div><div><div class="track-name">Android recognition setup pending</div><div class="artist">AcoustID + Chromaprint integration is not connected yet</div></div><div class="tag">PREVIEW</div></div>
 <div class="lyrics"><div>Lyrics will appear</div><div class="current">in sync with the song</div><div class="next">when the native app is connected.</div></div>
 <div class="lockrow"><div class="lockcopy"><strong>Lock Lyrics</strong><small>Keep this song selected until you stop.</small></div><input class="switch" id="lock" type="checkbox" aria-label="Lock Lyrics"></div>
 <div class="notice"><strong>Build status:</strong> This page is a visual preview. The free native ShazamKit + Meta glasses integration is not connected yet.</div></section>
@@ -17,7 +17,7 @@ const status=document.getElementById('status');
 const lock=document.getElementById('lock');
 listen.addEventListener('click',()=>{
   if(lock.checked){status.textContent='Lyrics are locked. Turn off Lock Lyrics before starting a new listen.';return;}
-  status.textContent='This is the visual preview. Native glasses microphone recognition is the next build step; no microphone has been activated.';
+  status.textContent='This is the visual preview. The Android audio and recognition pipeline is not connected yet; no microphone has been activated.';
 });
 lock.addEventListener('change',()=>{
   status.textContent=lock.checked
