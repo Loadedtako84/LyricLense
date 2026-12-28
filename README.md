@@ -1,40 +1,52 @@
-# LyricLense
+# LyricLens
 
-A privacy-first prototype for identifying ambient music and showing synchronized lyrics.
+A free-first ambient music and synchronized-lyrics project for Meta Ray-Ban Display glasses.
+
+## Cost goal
+
+**No monthly recognition subscription and no paid per-song recognition API.** The previous ACRCloud/Cloudflare recognition backend is being removed. Do not add ACRCloud, AudD, or another metered recognition provider without explicit approval.
+
+## Intended architecture
+
+1. **Glasses connection:** Meta Wearables Device Access Toolkit (DAT) in a companion Android or iOS app. DAT supports microphone/audio and display capabilities on compatible glasses; exact capabilities depend on device, app approval, and software version.
+2. **Ambient song recognition:** ShazamKit's Android or Apple SDK, using the Shazam catalog. ShazamKit can match a segment of background music and is designed to work in noisy ambient environments.
+3. **Timed lyrics:** LRCLIB's public API, which requires no API key and provides synchronized LRC lyrics when a matching record exists. It is community-contributed and not complete. Follow its client identification, throttling, and Retry-After rules. Lyrics may be copyrighted; the app must respect applicable rights and service terms.
+4. **Display:** Show the current and next timed lyric lines on the glasses. Keep the phone as the setup/control surface.
 
 ## Current status
 
-- The browser preview requests microphone access only after the user taps **Listen**.
-- Capture is limited to 8 seconds; the browser stream is stopped after capture.
-- No audio is written to disk or intentionally retained by this app.
-- The frontend can call a separate Cloudflare Worker for ACRCloud recognition.
-- Timed lyrics are **not connected**. A licensed lyrics provider and display rights are still required.
-- A normal web shortcut on glasses must not be assumed to have microphone access. Validate the supported Meta glasses runtime/API separately.
+- index.html is a static preview. Its Listen button does not request microphone access or claim to identify a song.
+- Native Meta DAT + ShazamKit integration is **not implemented yet**.
+- LRCLIB lookup and timed lyric rendering are **not implemented yet**.
+- Spotify is not used to synchronize lyrics. Spotify's developer policy prohibits synchronizing Spotify content with visual media; Premium does not grant a general lyrics-display license.
+- No camera, location, contacts, background recording, or audio storage is part of the intended design.
 
-## Song recognition backend (ACRCloud)
+## Privacy requirements
 
-The Worker in `worker/src/index.js` signs ACRCloud Identify API requests on the server. Provider secrets are never placed in the website code.
+- Request microphone access only after an explicit Listen action.
+- Capture only the short audio stream needed for recognition, then stop it.
+- Prefer matching directly in ShazamKit rather than uploading or storing raw recordings.
+- Lock Lyrics pins the current matched track until the user unlocks or stops it.
+- Never enable continuous listening by default.
 
-1. Create an ACRCloud project for music recognition and note its host, access key, and access secret.
-2. Install Wrangler and authenticate with Cloudflare.
-3. From the `worker` directory, create these Worker secrets:
-   - `npx wrangler secret put ACR_HOST` (host only, e.g. `identify-eu-west-1.acrcloud.com`)
-   - `npx wrangler secret put ACR_ACCESS_KEY`
-   - `npx wrangler secret put ACR_ACCESS_SECRET`
-   - `npx wrangler secret put ALLOWED_ORIGIN` (exact published site origin, e.g. `https://loadedtako84.github.io`)
-4. Deploy with `npx wrangler deploy`.
-5. Set the deployed Worker URL in `index.html` as `API_URL` (the URL should end in `/identify`), then commit and push.
+## Development roadmap
 
-The endpoint accepts one multipart field named `audio`, enforces a 5 MB limit, signs the ACRCloud request server-side, and returns only basic track metadata. It does not store the sample. Keep provider credentials in Worker secrets only.
+1. Build the native companion app for the user's phone platform.
+2. Integrate Meta DAT and verify microphone/audio stream and display APIs for the exact glasses model.
+3. Feed PCM mono audio to ShazamKit and return track metadata plus match timing.
+4. Query LRCLIB by exact title, artist, album, and duration; prefer syncedLyrics and handle missing matches and rate limits gracefully.
+5. Advance the lyric line using the match offset plus elapsed playback time; provide a manual re-sync action.
+6. Test in quiet and noisy public environments. Do not claim production readiness until the glasses mic and display paths are tested on-device.
 
-## Local development
+## Official references
 
-From `worker`: `npx wrangler dev`. Configure the four secrets/vars for a local test environment before use.
-
-## Timed lyrics
-
-Do not scrape lyrics or assume a music subscription grants display rights. Choose a lyrics provider, confirm that its contract/API plan permits the intended display and timed-synced use, then implement a separate server-side endpoint. The UI should display only lyrics returned under that authorization.
+- Meta Wearables DAT: https://developers.meta.com/wearables/device-access-toolkit/
+- Meta Wearables FAQ: https://developers.meta.com/wearables/faq/
+- ShazamKit Android SDK: https://developer.apple.com/shazamkit/android/
+- ShazamKit overview: https://developer.apple.com/shazamkit/
+- LRCLIB API docs: https://lrclib.net/docs
+- LRCLIB terms: https://lrclib.net/terms
 
 ## Publish
 
-GitHub Actions publishes the static frontend to GitHub Pages on pushes to `main`.
+GitHub Actions publishes the static preview to GitHub Pages on pushes to main.
