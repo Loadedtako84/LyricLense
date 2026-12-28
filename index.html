@@ -9,11 +9,45 @@
 <section class="card"><div class="track"><div class="art">♫</div><div><div class="track-name">Waiting for a song</div><div class="artist">Your identified track will appear here</div></div><div class="tag">PREVIEW</div></div>
 <div class="lyrics"><div>Lyrics will appear</div><div class="current">in sync with the song</div><div class="next">once recognition is connected.</div></div>
 <div class="lockrow"><div class="lockcopy"><strong>Lock Lyrics</strong><small>Keep this song selected until you stop.</small></div><input class="switch" id="lock" type="checkbox" aria-label="Lock Lyrics"></div>
-<div class="notice"><strong>Prototype status:</strong> Song fingerprinting and licensed timed-lyrics services are not connected yet. This preview does not identify songs or display real lyrics.</div></section>
-<div class="footer">Microphone is requested only after you tap Listen. No audio is uploaded or saved by this preview.</div></main>
+<div class="notice"><strong>Prototype status:</strong> Song recognition connects through a separately deployed secure backend. Licensed timed lyrics are not connected yet.</div></section>
+<div class="footer">Microphone is requested only after you tap Listen. A short sample is sent to the configured recognition service only after you tap Listen. The app does not save the sample.</div></main>
 <script>
-const listen=document.getElementById('listen'),label=document.getElementById('listenText'),status=document.getElementById('status'),lock=document.getElementById('lock');let stream=null,recorder=null,timer=null,listening=false;
-function stop(msg){if(timer)clearTimeout(timer);timer=null;if(recorder&&recorder.state!=='inactive')recorder.stop();if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}listening=false;listen.classList.remove('active');label.textContent='Listen';if(msg)status.textContent=msg;}
-listen.addEventListener('click',async()=>{if(listening){stop('Listening stopped. Tap Listen to try again.');return;}if(lock.checked){status.textContent='Lyrics are locked. Turn off Lock Lyrics before starting a new listen.';return;}if(!navigator.mediaDevices?.getUserMedia){status.textContent='Microphone capture is unavailable. Use a supported HTTPS browser.';return;}try{stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});recorder=new MediaRecorder(stream);recorder.start();listening=true;listen.classList.add('active');label.textContent='Stop';status.textContent='Listening for up to 8 seconds…';timer=setTimeout(()=>stop('Capture finished. Song recognition is not connected in this preview yet.'),8000);}catch(e){stop(e.name==='NotAllowedError'?'Microphone permission was denied. Enable it in browser settings.':'Could not start the microphone. Please try again.');}});
-lock.addEventListener('change',()=>{if(lock.checked&&listening)stop('Capture stopped. Lyrics lock is on.');});window.addEventListener('pagehide',()=>stop());
+const API_URL = ""; // Set to the deployed Worker URL ending in /identify.
+const listen=document.getElementById('listen'),label=document.getElementById('listenText'),status=document.getElementById('status'),lock=document.getElementById('lock');
+let stream=null,recorder=null,timer=null,listening=false,chunks=[];
+function stopTracks(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}}
+function stop(msg){if(timer)clearTimeout(timer);timer=null;if(recorder&&recorder.state!=='inactive')recorder.stop();stopTracks();listening=false;listen.classList.remove('active');label.textContent='Listen';if(msg)status.textContent=msg;}
+async function identify(blob){
+  if(!API_URL){status.textContent='Capture complete. Recognition backend is ready to connect, but its service URL is not configured yet.';return;}
+  if(!blob||!blob.size){status.textContent='No audio was captured. Please try again.';return;}
+  status.textContent='Checking the song…';
+  try{
+    const body=new FormData();body.append('audio',blob,'ambient-audio.webm');
+    const response=await fetch(API_URL,{method:'POST',body});
+    const data=await response.json();
+    if(!response.ok||!data.match){status.textContent=data.message||data.error||'No song match found. Try a clearer sample.';return;}
+    document.querySelector('.track-name').textContent=data.title;
+    document.querySelector('.artist').textContent=data.artist;
+    document.querySelector('.tag').textContent='IDENTIFIED';
+    document.querySelector('.lyrics').innerHTML='<div>Song identified.</div><div class="current">Timed lyrics are not connected yet.</div><div class="next">Your lyrics will appear here when licensed access is configured.</div>';
+    status.textContent='Song identified. Lyrics service is the next step.';
+  }catch(e){status.textContent='Could not reach the recognition service. Please try again.';}
+}
+listen.addEventListener('click',async()=>{
+  if(listening){stop('Capture stopped.');return;}
+  if(lock.checked){status.textContent='Lyrics are locked. Turn off Lock Lyrics before starting a new listen.';return;}
+  if(!navigator.mediaDevices?.getUserMedia){status.textContent='Microphone capture is unavailable. Use a supported HTTPS browser.';return;}
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+    chunks=[];
+    const options=MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?{mimeType:'audio/webm;codecs=opus'}:{};
+    recorder=new MediaRecorder(stream,options);
+    recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+    recorder.onstop=()=>{const blob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});chunks=[];identify(blob);};
+    recorder.start();listening=true;listen.classList.add('active');label.textContent='Stop';status.textContent='Listening for up to 8 seconds…';
+    timer=setTimeout(()=>stop('Capture complete. Processing the short sample…'),8000);
+  }catch(e){stop(e.name==='NotAllowedError'?'Microphone permission was denied. Enable it in browser settings.':'Could not start the microphone. Please try again.');}
+});
+lock.addEventListener('change',()=>{if(lock.checked&&listening)stop('Capture stopped. Lyrics lock is on.');});
+window.addEventListener('pagehide',()=>{if(timer)clearTimeout(timer);if(recorder&&recorder.state!=='inactive')recorder.stop();stopTracks();});
 </script></body></html>
