@@ -17,6 +17,28 @@ const listen=document.getElementById('listen'),label=document.getElementById('li
 let stream=null,recorder=null,timer=null,listening=false,chunks=[];
 function stopTracks(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}}
 function stop(msg){if(timer)clearTimeout(timer);timer=null;if(recorder&&recorder.state!=='inactive')recorder.stop();stopTracks();listening=false;listen.classList.remove('active');label.textContent='Listen';if(msg)status.textContent=msg;}
+async function toWav(blob){
+  const AudioCtx=window.AudioContext||window.webkitAudioContext;
+  if(!AudioCtx) return blob;
+  const ctx=new AudioCtx();
+  try{
+    const decoded=await ctx.decodeAudioData(await blob.arrayBuffer());
+    const rate=decoded.sampleRate, frames=decoded.length;
+    const mono=new Float32Array(frames);
+    for(let ch=0;ch<decoded.numberOfChannels;ch++){
+      const samples=decoded.getChannelData(ch);
+      for(let i=0;i<frames;i++)mono[i]+=samples[i]/decoded.numberOfChannels;
+    }
+    const buffer=new ArrayBuffer(44+frames*2),view=new DataView(buffer);
+    const write=(offset,str)=>{for(let i=0;i<str.length;i++)view.setUint8(offset+i,str.charCodeAt(i));};
+    write(0,'RIFF');view.setUint32(4,36+frames*2,true);write(8,'WAVE');write(12,'fmt ');
+    view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true);
+    view.setUint32(24,rate,true);view.setUint32(28,rate*2,true);view.setUint16(32,2,true);view.setUint16(34,16,true);
+    write(36,'data');view.setUint32(40,frames*2,true);
+    for(let i=0;i<frames;i++){const s=Math.max(-1,Math.min(1,mono[i]));view.setInt16(44+i*2,s<0?s*32768:s*32767,true);}
+    return new Blob([buffer],{type:'audio/wav'});
+  } finally {await ctx.close();}
+}
 async function identify(blob){
   if(!API_URL){status.textContent='Capture complete. Recognition backend is ready to connect, but its service URL is not configured yet.';return;}
   if(!blob||!blob.size){status.textContent='No audio was captured. Please try again.';return;}
