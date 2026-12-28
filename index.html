@@ -3,73 +3,25 @@
 <style>
 :root{color-scheme:dark;--bg:#101114;--panel:#191b20;--muted:#a3a6b0;--text:#f6f6f8;--lime:#c7f36b;--line:#30323a}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#292d37,transparent 48%),var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif;display:flex;justify-content:center}main{width:min(100%,520px);padding:28px 22px 42px;display:flex;flex-direction:column;min-height:100vh}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:42px}.brand{font-size:22px;font-weight:800;letter-spacing:-.7px}.brand span,.eyebrow{color:var(--lime)}.pill,.tag{font-size:10px;letter-spacing:1px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:6px 10px}.eyebrow{font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase}h1{font-size:clamp(36px,9vw,48px);line-height:1.05;letter-spacing:-1.8px;margin:10px 0 12px}.sub{color:var(--muted);margin:0 0 25px}.listen-wrap{display:grid;place-items:center;padding:16px 0 20px}.listen{width:146px;height:146px;border-radius:50%;border:1px solid #414650;background:linear-gradient(145deg,#252a31,#17191e);color:var(--text);font-size:15px;font-weight:700;display:grid;place-content:center;gap:5px;cursor:pointer;box-shadow:0 0 0 10px #ffffff08,0 18px 50px #0008}.listen .mic{font-size:30px}.listen.active{border-color:var(--lime);box-shadow:0 0 0 10px #c7f36b16,0 0 42px #c7f36b30}.status{text-align:center;color:var(--muted);font-size:13px;min-height:22px}.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px;margin-top:18px}.track{display:flex;gap:14px;align-items:center}.art{width:58px;height:58px;border-radius:12px;background:linear-gradient(135deg,#3b414b,#20232a);display:grid;place-items:center;font-size:24px}.track-name{font-weight:750}.artist{color:var(--muted);font-size:13px}.tag{margin-left:auto}.lyrics{margin:24px 0 4px;text-align:center;font-size:20px;font-weight:650;line-height:1.7;color:#777c88}.lyrics .current{color:var(--lime);font-size:25px}.lyrics .next{color:#c8cad0}.lockrow{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:18px}.lockcopy strong{display:block;font-size:14px}.lockcopy small,.notice{color:var(--muted)}.switch{appearance:none;width:48px;height:28px;border-radius:99px;background:#41444d;position:relative;cursor:pointer;flex:none}.switch:before{content:"";position:absolute;width:20px;height:20px;left:4px;top:4px;border-radius:50%;background:white;transition:.2s}.switch:checked{background:#779b35}.switch:checked:before{transform:translateX(20px)}.notice{font-size:12px;border-top:1px solid var(--line);padding-top:18px;margin-top:22px}.notice strong{color:#d9dbe1}.footer{margin-top:auto;padding-top:28px;color:#777b85;font-size:11px;text-align:center}button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-offset:4px}
 </style></head><body><main>
-<header><div class="brand">Lyric<span>Lens</span></div><div class="pill">EARLY PREVIEW</div></header>
+<header><div class="brand">Lyric<span>Lens</span></div><div class="pill">FREE BUILD PREVIEW</div></header>
 <section><div class="eyebrow">Hear it. Find it. Sing it.</div><h1>Your song,<br>in the moment.</h1><p class="sub">Identify music playing around you, then follow along from the current lyric.</p></section>
-<div class="listen-wrap"><button class="listen" id="listen"><span class="mic">⌁</span><span id="listenText">Listen</span></button></div><div class="status" id="status" role="status" aria-live="polite">Tap Listen when music is playing nearby.</div>
-<section class="card"><div class="track"><div class="art">♫</div><div><div class="track-name">Waiting for a song</div><div class="artist">Your identified track will appear here</div></div><div class="tag">PREVIEW</div></div>
-<div class="lyrics"><div>Lyrics will appear</div><div class="current">in sync with the song</div><div class="next">once recognition is connected.</div></div>
+<div class="listen-wrap"><button class="listen" id="listen"><span class="mic">⌁</span><span id="listenText">Listen</span></button></div><div class="status" id="status" role="status" aria-live="polite">Preview only — song recognition is not connected yet.</div>
+<section class="card"><div class="track"><div class="art">♫</div><div><div class="track-name">Waiting for ShazamKit</div><div class="artist">Native recognition is not connected yet</div></div><div class="tag">PREVIEW</div></div>
+<div class="lyrics"><div>Lyrics will appear</div><div class="current">in sync with the song</div><div class="next">when the native app is connected.</div></div>
 <div class="lockrow"><div class="lockcopy"><strong>Lock Lyrics</strong><small>Keep this song selected until you stop.</small></div><input class="switch" id="lock" type="checkbox" aria-label="Lock Lyrics"></div>
-<div class="notice"><strong>Prototype status:</strong> Song recognition connects through a separately deployed secure backend. Licensed timed lyrics are not connected yet.</div></section>
-<div class="footer">Microphone is requested only after you tap Listen. A short sample is sent to the configured recognition service only after you tap Listen. The app does not save the sample.</div></main>
+<div class="notice"><strong>Build status:</strong> This page is a visual preview. The free native ShazamKit + Meta glasses integration is not connected yet.</div></section>
+<div class="footer">This preview does not activate the microphone. The finished app will request microphone access only after you tap Listen and will not save raw audio.</div></main>
 <script>
-const API_URL = ""; // Set to the deployed Worker URL ending in /identify.
-const listen=document.getElementById('listen'),label=document.getElementById('listenText'),status=document.getElementById('status'),lock=document.getElementById('lock');
-let stream=null,recorder=null,timer=null,listening=false,chunks=[];
-function stopTracks(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}}
-function stop(msg){if(timer)clearTimeout(timer);timer=null;if(recorder&&recorder.state!=='inactive')recorder.stop();stopTracks();listening=false;listen.classList.remove('active');label.textContent='Listen';if(msg)status.textContent=msg;}
-async function toWav(blob){
-  const AudioCtx=window.AudioContext||window.webkitAudioContext;
-  if(!AudioCtx) return blob;
-  const ctx=new AudioCtx();
-  try{
-    const decoded=await ctx.decodeAudioData(await blob.arrayBuffer());
-    const rate=decoded.sampleRate, frames=decoded.length;
-    const mono=new Float32Array(frames);
-    for(let ch=0;ch<decoded.numberOfChannels;ch++){
-      const samples=decoded.getChannelData(ch);
-      for(let i=0;i<frames;i++)mono[i]+=samples[i]/decoded.numberOfChannels;
-    }
-    const buffer=new ArrayBuffer(44+frames*2),view=new DataView(buffer);
-    const write=(offset,str)=>{for(let i=0;i<str.length;i++)view.setUint8(offset+i,str.charCodeAt(i));};
-    write(0,'RIFF');view.setUint32(4,36+frames*2,true);write(8,'WAVE');write(12,'fmt ');
-    view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true);
-    view.setUint32(24,rate,true);view.setUint32(28,rate*2,true);view.setUint16(32,2,true);view.setUint16(34,16,true);
-    write(36,'data');view.setUint32(40,frames*2,true);
-    for(let i=0;i<frames;i++){const s=Math.max(-1,Math.min(1,mono[i]));view.setInt16(44+i*2,s<0?s*32768:s*32767,true);}
-    return new Blob([buffer],{type:'audio/wav'});
-  } finally {await ctx.close();}
-}
-async function identify(blob){
-  if(!API_URL){status.textContent='Capture complete. Recognition backend is ready to connect, but its service URL is not configured yet.';return;}
-  if(!blob||!blob.size){status.textContent='No audio was captured. Please try again.';return;}
-  status.textContent='Checking the song…';
-  try{
-    const body=new FormData();body.append('audio',blob,'ambient-audio.webm');
-    const response=await fetch(API_URL,{method:'POST',body});
-    const data=await response.json();
-    if(!response.ok||!data.match){status.textContent=data.message||data.error||'No song match found. Try a clearer sample.';return;}
-    document.querySelector('.track-name').textContent=data.title;
-    document.querySelector('.artist').textContent=data.artist;
-    document.querySelector('.tag').textContent='IDENTIFIED';
-    document.querySelector('.lyrics').innerHTML='<div>Song identified.</div><div class="current">Timed lyrics are not connected yet.</div><div class="next">Your lyrics will appear here when licensed access is configured.</div>';
-    status.textContent='Song identified. Lyrics service is the next step.';
-  }catch(e){status.textContent='Could not reach the recognition service. Please try again.';}
-}
-listen.addEventListener('click',async()=>{
-  if(listening){stop('Capture stopped.');return;}
+const listen=document.getElementById('listen');
+const status=document.getElementById('status');
+const lock=document.getElementById('lock');
+listen.addEventListener('click',()=>{
   if(lock.checked){status.textContent='Lyrics are locked. Turn off Lock Lyrics before starting a new listen.';return;}
-  if(!navigator.mediaDevices?.getUserMedia){status.textContent='Microphone capture is unavailable. Use a supported HTTPS browser.';return;}
-  try{
-    stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
-    chunks=[];
-    const options=MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?{mimeType:'audio/webm;codecs=opus'}:{};
-    recorder=new MediaRecorder(stream,options);
-    recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
-    recorder.onstop=()=>{const blob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});chunks=[];identify(blob);};
-    recorder.start();listening=true;listen.classList.add('active');label.textContent='Stop';status.textContent='Listening for up to 8 seconds…';
-    timer=setTimeout(()=>stop('Capture complete. Processing the short sample…'),8000);
-  }catch(e){stop(e.name==='NotAllowedError'?'Microphone permission was denied. Enable it in browser settings.':'Could not start the microphone. Please try again.');}
+  status.textContent='This is the visual preview. Native glasses microphone recognition is the next build step; no microphone has been activated.';
 });
-lock.addEventListener('change',()=>{if(lock.checked&&listening)stop('Capture stopped. Lyrics lock is on.');});
-window.addEventListener('pagehide',()=>{if(timer)clearTimeout(timer);if(recorder&&recorder.state!=='inactive')recorder.stop();stopTracks();});
+lock.addEventListener('change',()=>{
+  status.textContent=lock.checked
+    ? 'Lock is on. In the finished app, this will keep the selected song until you unlock it.'
+    : 'Lock is off. You can select another song in the finished app.';
+});
 </script></body></html>
